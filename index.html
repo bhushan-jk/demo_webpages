@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebView Spike</title>
+<style>
+  body { font-family: sans-serif; padding: 12px; }
+  h3 { margin: 16px 0 6px; }
+  button, a.btn { display:inline-block; margin:4px 0; padding:8px 12px; }
+  #log { background:#eee; padding:8px; font-size:12px; white-space:pre-wrap; }
+  video { width:100%; max-height:160px; background:#000; }
+</style>
+</head>
+<body>
+<h2>WebView Spike</h2>
+
+<h3>Downloads</h3>
+<a class="btn" href="https://httpbin.org/response-headers?Content-Disposition=attachment%3B%20filename%3Dtest.txt&Content-Type=text%2Fplain">D1 Content-Disposition (httpbin)</a><br>
+<a class="btn" href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf" download>D2 Direct PDF with download attr</a><br>
+<button onclick="blobDownload()">D3 blob: download</button><br>
+<button onclick="dataDownload()">D4 data: download</button>
+
+<h3>File upload</h3>
+F1 Any file: <input type="file" onchange="fileInfo(this)"><br>
+F2 Image only: <input type="file" accept="image/*" onchange="fileInfo(this)"><br>
+F3 Camera capture: <input type="file" accept="image/*" capture="environment" onchange="fileInfo(this)">
+
+<h3>Camera / mic</h3>
+<button onclick="media()">M1 getUserMedia (video+audio)</button>
+<video id="v" autoplay playsinline muted></video>
+
+<h3>Location</h3>
+<button onclick="geo()">G1 navigator.geolocation</button>
+
+<h3>Popups / links</h3>
+<a class="btn" href="https://flutter.dev" target="_blank">P1 target=_blank</a><br>
+<button onclick="window.open('https://flutter.dev')">P2 window.open</button>
+
+<h3>Log</h3>
+<div id="log"></div>
+
+<script>
+function log(m){
+  document.getElementById('log').textContent += m + '\n';
+  try { Spike.postMessage(m); } catch(e) {}
+}
+function blobDownload(){
+  const b = new Blob(['hello blob'], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'blob.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  log('D3 blob click done');
+}
+function dataDownload(){
+  const a = document.createElement('a');
+  a.href = 'data:text/plain;base64,aGVsbG8gZGF0YQ=='; a.download = 'data.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  log('D4 data click done');
+}
+function fileInfo(el){
+  const f = el.files[0];
+  log('FILE: ' + (f ? f.name + ' ' + f.size + 'B ' + f.type : 'none'));
+}
+async function media(){
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({video:true, audio:true});
+    document.getElementById('v').srcObject = s;
+    log('M1 OK tracks=' + s.getTracks().map(t=>t.kind).join(','));
+  } catch(e){ log('M1 FAIL ' + e.name + ': ' + e.message); }
+}
+function geo(){
+  navigator.geolocation.getCurrentPosition(
+    p => log('G1 OK ' + p.coords.latitude + ',' + p.coords.longitude),
+    e => log('G1 FAIL code=' + e.code + ' ' + e.message),
+    {timeout: 15000}
+  );
+}
+</script>
+</body>
+</html>
